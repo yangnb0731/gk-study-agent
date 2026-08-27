@@ -1,0 +1,22 @@
+services:
+  namesrv:
+    image: apache/rocketmq:5.1.0
+    container_name: gk-rocketmq-namesrv
+    command: sh mqnamesrv
+    ports:
+      - "9876:9876"
+
+  broker:
+    image: apache/rocketmq:5.1.0
+    container_name: gk-rocketmq-broker
+    depends_on:
+      - namesrv
+    environment:
+      NAMESRV_ADDR: namesrv:9876
+    command: sh mqbroker -n namesrv:9876 -c /home/rocketmq/rocketmq-5.1.0/conf/broker.conf
+    volumes:
+      - ./rocketmq/broker.conf:/home/rocketmq/rocketmq-5.1.0/conf/broker.conf
+    ports:
+      - "10909:10909"
+      - "10911:10911"
+

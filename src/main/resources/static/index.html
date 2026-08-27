@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f7f7f5">
+    <title>公考智学 Agent</title>
+    <link rel="stylesheet" href="styles.css?v=20260825-2">
+    <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/es/highlight.min.js"></script>
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="brand-row">
+                <div class="brand-mark">公</div>
+                <div class="brand-copy">
+                    <div class="brand-name">公考智学</div>
+                    <div class="brand-caption">RAG 学习助手</div>
+                </div>
+                <button class="icon-btn sidebar-close" id="sidebarCloseBtn" type="button" title="关闭导航"><i data-lucide="x"></i></button>
+            </div>
+
+            <button class="new-chat-btn" id="newChatBtn" type="button"><i data-lucide="square-pen"></i><span>新建对话</span></button>
+
+            <nav class="primary-nav" aria-label="主导航">
+                <button class="nav-item active" type="button" data-workspace="chat"><i data-lucide="message-square-text"></i><span>智能问答</span></button>
+                <button class="nav-item" type="button" data-workspace="practice"><i data-lucide="circle-check-big"></i><span>AI 刷题</span><span class="nav-dot" id="practiceDraftDot" hidden></span></button>
+                <button class="nav-item" type="button" data-workspace="knowledge"><i data-lucide="library-big"></i><span>知识库</span></button>
+                <button class="nav-item" id="dashboardBtn" type="button" data-workspace="dashboard"><i data-lucide="chart-no-axes-combined"></i><span>学习看板</span></button>
+            </nav>
+
+            <div class="sidebar-divider"></div>
+            <section class="history-section">
+                <div class="section-label-row">
+                    <span>最近对话</span>
+                    <button class="icon-btn subtle" id="refreshHistoryBtn" type="button" title="刷新历史"><i data-lucide="refresh-cw"></i></button>
+                </div>
+                <div class="chat-history-list" id="chatHistoryList"></div>
+            </section>
+
+            <div class="sidebar-footer">
+                <div class="user-card">
+                    <div class="user-avatar">学</div>
+                    <div class="user-copy"><div class="user-name">备考用户</div><div class="user-meta"><span class="status-dot"></span> 学习数据已同步</div></div>
+                    <i data-lucide="chevron-right"></i>
+                </div>
+            </div>
+        </aside>
+
+        <div class="sidebar-mask" id="sidebarMask"></div>
+
+        <main class="main-area">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn" type="button" title="打开导航"><i data-lucide="menu"></i></button>
+                    <div><h1 id="workspaceTitle">智能问答</h1><p id="workspaceSubtitle">结合个人资料库与历年真题，回答你的备考问题</p></div>
+                </div>
+                <div class="topbar-actions">
+                    <div class="connection-state"><span class="status-dot"></span> 知识库已连接</div>
+                    <button class="icon-btn" id="topNewChatBtn" type="button" title="新建对话"><i data-lucide="square-pen"></i></button>
+                </div>
+            </header>
+
+            <section class="workspace-view active" id="chatView" data-view="chat">
+                <div class="chat-container">
+                    <div class="chat-scroll-region">
+                        <div class="welcome-greeting" id="welcomeGreeting">
+                            <div class="welcome-symbol"><i data-lucide="sparkles"></i></div>
+                            <h2>今天想学点什么？</h2>
+                            <p>可以直接输入题目，也可以问概念、传讲义，让回答更贴合你的备考资料。</p>
+                            <div class="starter-prompts" id="starterPrompts"></div>
+                        </div>
+                        <div class="chat-messages" id="chatMessages"></div>
+                    </div>
+
+                    <div class="chat-input-container">
+                        <div class="composer">
+                            <textarea id="messageInput" class="message-input" rows="1" maxlength="4000" placeholder="输入概念、定义或考点"></textarea>
+                            <div class="composer-footer">
+                                <div class="composer-tools">
+                                    <div class="tools-btn-wrapper">
+                                        <button class="icon-btn composer-icon" id="toolsBtn" type="button" title="添加内容"><i data-lucide="paperclip"></i></button>
+                                        <div class="tools-menu" id="toolsMenu">
+                                            <button class="tools-menu-item" id="uploadFileItem" type="button"><i data-lucide="file-up"></i><span><strong>上传学习资料</strong><small>讲义、概念与政策材料</small></span></button>
+                                            <button class="tools-menu-item" id="importQuestionItem" type="button"><i data-lucide="list-plus"></i><span><strong>导入真题</strong><small>结构化 Markdown 题目</small></span></button>
+                                            <button class="tools-menu-item" id="aiPracticeItem" type="button"><i data-lucide="wand-sparkles"></i><span><strong>生成同类练习</strong><small>基于当前题目 AI 出题</small></span></button>
+                                        </div>
+                                    </div>
+                                    <div class="query-mode-switch" aria-label="问题类型切换">
+                                        <button class="query-mode-btn active" id="queryConceptBtn" data-query-mode="concept" type="button">概念</button>
+                                        <button class="query-mode-btn" id="queryQuestionBtn" data-query-mode="question" type="button">搜题</button>
+                                    </div>
+                                    <div class="mode-selector-wrapper">
+                                        <button class="mode-selector-btn" id="modeSelectorBtn" type="button"><span id="currentModeText">即时</span><i data-lucide="chevron-down"></i></button>
+                                        <div class="mode-dropdown" id="modeDropdown">
+                                            <div class="dropdown-header">回答方式</div>
+                                            <button class="dropdown-item active" data-mode="quick" type="button"><span><strong>即时回答</strong><small>完整生成后一次展示</small></span><i data-lucide="check"></i></button>
+                                            <button class="dropdown-item" data-mode="stream" type="button"><span><strong>流式回答</strong><small>边思考边展示内容</small></span><i data-lucide="check"></i></button>
+                                            <button class="dropdown-item" data-mode="agent" type="button"><span><strong>Agent 协作</strong><small>自动编排资料、真题、画像与出题工具</small></span><i data-lucide="check"></i></button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button class="send-btn-circle" id="sendButton" type="button" title="发送"><i data-lucide="arrow-up"></i></button>
+                            </div>
+                        </div>
+                        <p class="composer-note">AI 可能会犯错，请结合真题解析核验重要信息</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="workspace-view" id="practiceView" data-view="practice">
+                <div class="page-scroll"><div class="page-width practice-page">
+                    <section class="practice-start-panel" id="practiceStartPanel">
+                        <div class="panel-heading">
+                            <div><span class="eyebrow">AI 同类题训练</span><h2>从一道题开始专项练习</h2><p>粘贴当前不会的题，系统生成 3 道同考点练习，并自动批改与记录画像。</p></div>
+                            <div class="feature-icon"><i data-lucide="wand-sparkles"></i></div>
+                        </div>
+                        <textarea id="practiceSourceInput" class="practice-source-input" rows="5" placeholder="粘贴一道题目，或从最近对话带入题目内容"></textarea>
+                        <div class="practice-start-actions">
+                            <button class="secondary-btn" id="useLatestQuestionBtn" type="button"><i data-lucide="history"></i> 使用最近一道题</button>
+                            <button class="primary-btn" id="generatePracticeBtn" type="button"><i data-lucide="sparkles"></i> 生成 3 道同类题</button>
+                        </div>
+                    </section>
+                    <div class="practice-content" id="practiceContent">
+                        <div class="empty-state compact"><div class="empty-icon"><i data-lucide="clipboard-check"></i></div><h3>还没有开始练习</h3><p>AI 生成题只用于练习，不会进入普通搜题与真题召回。</p></div>
+                    </div>
+                </div></div>
+            </section>
+
+            <section class="workspace-view" id="knowledgeView" data-view="knowledge">
+                <div class="page-scroll"><div class="page-width knowledge-page">
+                    <div class="section-intro">
+                        <div><span class="eyebrow">Personal knowledge base</span><h2>管理你的备考资料</h2><p>讲义用于增强概念回答，真题用于搜题、相似题召回和详解。</p></div>
+                        <button class="secondary-btn" id="refreshUploadRecordsBtn" type="button"><i data-lucide="refresh-cw"></i> 刷新列表</button>
+                    </div>
+
+                    <div class="upload-choice-grid">
+                        <button class="upload-choice" id="knowledgeUploadDocumentBtn" type="button">
+                            <span class="upload-choice-icon document"><i data-lucide="book-open-text"></i></span>
+                            <span class="upload-choice-copy"><strong>上传讲义资料</strong><small>概念、政策、申论素材等 TXT / Markdown 文件</small></span>
+                            <i data-lucide="arrow-up-right"></i>
+                        </button>
+                        <button class="upload-choice" id="knowledgeImportQuestionBtn" type="button">
+                            <span class="upload-choice-icon question"><i data-lucide="list-checks"></i></span>
+                            <span class="upload-choice-copy"><strong>导入结构化真题</strong><small>写入题库，并建立 Milvus 向量关联</small></span>
+                            <i data-lucide="arrow-up-right"></i>
+                        </button>
+                    </div>
+
+                    <section class="content-section">
+                        <div class="content-section-head"><div><h3>已上传内容</h3><p id="uploadRecordSummary">正在读取资料库...</p></div></div>
+                        <div class="upload-record-list" id="uploadRecordList"></div>
+                    </section>
+
+                    <section class="content-section question-bank-section">
+                        <div class="content-section-head question-bank-head">
+                            <div><h3>真题库</h3><p>按元数据筛选已入库真题，AI 生成题默认不在这里展示。</p></div>
+                            <div class="filter-row">
+                                <input class="filter-input" id="questionYearFilter" inputmode="numeric" placeholder="年份">
+                                <input class="filter-input" id="questionSubjectFilter" placeholder="科目">
+                                <input class="filter-input" id="questionTypeFilter" placeholder="题型">
+                                <input class="filter-input" id="questionTagFilter" placeholder="标签">
+                                <button class="secondary-btn icon-only-mobile" id="searchQuestionBankBtn" type="button"><i data-lucide="search"></i><span>查询</span></button>
+                            </div>
+                        </div>
+                        <div class="question-bank-list" id="questionBankList"><div class="empty-state inline"><p>输入筛选条件或直接查询最近入库真题</p></div></div>
+                    </section>
+                </div></div>
+            </section>
+
+            <section class="workspace-view" id="dashboardView" data-view="dashboard">
+                <div class="page-scroll"><div class="page-width dashboard-page">
+                    <div class="dashboard-toolbar">
+                        <div><span class="eyebrow">最近 5 次练习</span><h2>学习表现概览</h2><p>用近期数据观察薄弱科目、题型与正确率变化。</p></div>
+                        <button class="secondary-btn" id="refreshDashboardBtn" type="button"><i data-lucide="refresh-cw"></i> 刷新画像</button>
+                    </div>
+                    <div class="dashboard-content" id="dashboardContent">
+                        <div class="empty-state compact"><div class="empty-icon"><i data-lucide="chart-no-axes-combined"></i></div><h3>正在准备学习看板</h3><p>完成练习后，这里会展示最近 5 次的学习表现。</p></div>
+                    </div>
+                </div></div>
+            </section>
+        </main>
+    </div>
+
+    <input type="file" id="fileInput" accept=".txt,.md,.markdown" hidden>
+    <div class="upload-overlay" id="uploadOverlay" hidden>
+        <div class="upload-progress-card"><span class="loading-spinner-icon"><i data-lucide="loader-circle"></i></span><div><strong>正在处理文件</strong><p id="uploadOverlayFileName">分片、向量化与写入需要一点时间</p></div></div>
+    </div>
+    <script src="app.js?v=20260826-1"></script>
+</body>
+</html>
